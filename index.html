@@ -46,8 +46,7 @@ body{
   top:55%;
   transform: translate(-50%,-55%);
   border: 2px solid rgba(255,255,255,0.4);
-  background:
-    radial-gradient(circle, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02 70%, transparent 100%);
+  background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 70%, transparent 100%);
   z-index:15;
   display:none;
 }
@@ -59,9 +58,9 @@ body{
 <canvas id="canvas"></canvas>
 
 <script>
-// ========== 在这里只放头像图片 ==========
+// ========== 这里改成你仓库真实图片文件名！！！ ==========
 const AVATAR_SRC = "avatar.jpg.PNG";
-// ======================================
+// ======================================================
 
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
@@ -73,6 +72,7 @@ let state = 0;
 let avatarList = [];
 let particles = [];
 let textParticles = [];
+let lock = false; //防止手机触摸重复执行
 
 let avatarImg = new Image();
 avatarImg.src = AVATAR_SRC;
@@ -84,7 +84,6 @@ function resize(){
 resize();
 window.addEventListener("resize",resize);
 
-// 头像数量更多，铺满画面冲击感更强
 function spawnAvatars(){
   tip.innerText = "";
   avatarList.forEach(img=>img.remove());
@@ -109,13 +108,10 @@ function spawnAvatars(){
   }, 80);
 }
 
-// 头像缓缓移开，但保留一部分在画面里，形成上方照片墙
 function moveAvatarsOut(){
   circleBox.style.display = "block";
-
   avatarList.forEach((img,idx)=>{
     const side = idx % 4;
-
     if(side === 0){
       img.style.left = Math.random()*120 + "px";
       img.style.top = Math.random()*180 + "px";
@@ -129,7 +125,6 @@ function moveAvatarsOut(){
       img.style.left = Math.random()*(w-120) + "px";
       img.style.top = 40 + Math.random()*120 + "px";
     }
-
     img.style.transform = "scale(0.95) rotate("+(Math.random()*10-5)+"deg)";
   });
 }
@@ -152,7 +147,6 @@ class Particle{
       this.start = true;
       return;
     }
-    // 速度更慢，更柔和
     this.vx += (this.tx - this.x)*0.025;
     this.vy += (this.ty - this.y)*0.025;
     this.vx *= 0.94;
@@ -168,7 +162,6 @@ class Particle{
   }
 }
 
-// 精致粒子蛋糕：三层奶油蛋糕 + 草莓 + 巧克力点缀 + 蜡烛
 function particlesToCake(){
   particles = [];
   const cx = w/2;
@@ -196,13 +189,11 @@ function particlesToCake(){
     const py = cy + 125 + Math.random()*30;
     particles.push(new Particle(px, py, "#fff5ba", 700 + Math.random()*400));
   }
-
   for(let i=0;i<120;i++){
     const px = cx + (Math.random()-0.5)*60;
     const py = cy + 60 + Math.random()*20;
     particles.push(new Particle(px, py, "#fff5ba", 900 + Math.random()*400));
   }
-
   for(let i=0;i<90;i++){
     const px = cx + (Math.random()-0.5)*40;
     const py = cy + 5 + Math.random()*18;
@@ -234,31 +225,26 @@ function particlesToCake(){
     const py = cy + 110 + Math.random()*20;
     particles.push(new Particle(px, py, "#8b5a2b", 1500+Math.random()*400));
   }
-
   for(let i=0;i<60;i++){
     const px = cx + (Math.random()-0.5)*70;
     const py = cy + 42 + Math.random()*14;
     particles.push(new Particle(px, py, "#8b5a2b", 1600+Math.random()*400));
   }
-
   for(let i=0;i<50;i++){
     const px = cx + (Math.random()-0.5)*40;
     const py = cy - 18 + Math.random()*12;
     particles.push(new Particle(px, py, "#8b5a2b", 1700+Math.random()*400));
   }
-
   for(let i=0;i<90;i++){
     const px = cx + (Math.random()-0.5)*14;
     const py = cy - 70 - Math.random()*40;
     particles.push(new Particle(px, py, "#ff4f4f", 1900+Math.random()*400));
   }
-
   for(let i=0;i<50;i++){
     const px = cx + (Math.random()-0.5)*22;
     const py = cy - 115 - Math.random()*25;
     particles.push(new Particle(px, py, "#ffd782", 2000+Math.random()*400));
   }
-
   for(let i=0;i<40;i++){
     const px = cx + (Math.random()-0.5)*30;
     const py = cy - 135 - Math.random()*18;
@@ -270,11 +256,9 @@ function particlesToText(){
   ctx.font = "bold 54px sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-
   const text = "19岁生日快乐";
   const tempCanvas = document.createElement("canvas");
   const tempCtx = tempCanvas.getContext("2d");
-
   tempCanvas.width = w;
   tempCanvas.height = 160;
   tempCtx.font = "bold 54px sans-serif";
@@ -299,7 +283,6 @@ function particlesToText(){
 
 function loop(){
   ctx.clearRect(0,0,w,h);
-
   const now = Date.now();
 
   if(state === 3){
@@ -308,7 +291,6 @@ function loop(){
       p.draw();
     });
   }
-
   if(state === 4){
     particles.forEach(p=>{
       if(now - p.delay > 0) p.update();
@@ -319,32 +301,36 @@ function loop(){
       p.draw();
     });
   }
-
   requestAnimationFrame(loop);
 }
 loop();
 
-window.addEventListener("click",()=>{
+// 同时兼容鼠标 + 手机触屏，防重复触发
+function handleTap(e){
+  if(lock) return;
+  e.preventDefault();
+  lock = true;
+  setTimeout(()=>lock=false, 300);
+
   if(state === 0){
     spawnAvatars();
     state = 1;
   }else if(state === 1){
     moveAvatarsOut();
     state = 2;
-
     setTimeout(()=>{
       particlesToCake();
       state = 3;
-
-      // 文字出场更慢，等蛋糕基本成型后再出现
       setTimeout(()=>{
         particlesToText();
         state = 4;
       }, 2400);
-
     }, 1400);
   }
-});
+}
+
+window.addEventListener("click", handleTap);
+window.addEventListener("touchstart", handleTap, {passive:false});
 </script>
 </body>
 </html>
